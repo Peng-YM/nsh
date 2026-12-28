@@ -668,7 +668,14 @@ impl<M: TextEngine> Core<M> {
         list.paced = paced;
         list.cost_first = !paced;
         let mut binds = Vec::new();
-        let edges = list.update_window(&mut binds);
+        let turn = self.pace.turn;
+        let edges = list.update_window_for_turn(&mut binds, turn);
+        if !self.pace.in_turn && !binds.is_empty() && list.sight_until == turn {
+            // Standalone commits without `begin_mount_turn` cover both this
+            // commit (`turn`) and the immediate follow-up commit (`turn + 1`)
+            // that lays out the newly bound cells.
+            list.sight_until = turn + 1;
+        }
         if edges.end {
             self.events.push(crate::element::JsEvent::Event(
                 id,
